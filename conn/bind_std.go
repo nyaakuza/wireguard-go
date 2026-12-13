@@ -208,14 +208,19 @@ again:
 	// Listen on the same port as we're using for ipv4.
 	v6conn, v6port, err := listenNet(s.externalControl, "udp6", port)
 	if uport == 0 && errors.Is(err, syscall.EADDRINUSE) && tries < 100 {
-		v4conn.Close()
+		// No IPv4 listener exists when the family is unsupported.
+		if v4conn != nil {
+			v4conn.Close()
+		}
 		tries++
 		goto again
 	}
 	if err == nil {
 		port = v6port
 	} else if !errors.Is(err, syscall.EAFNOSUPPORT) {
-		v4conn.Close()
+		if v4conn != nil {
+			v4conn.Close()
+		}
 		return nil, 0, err
 	}
 	var fns []ReceiveFunc
